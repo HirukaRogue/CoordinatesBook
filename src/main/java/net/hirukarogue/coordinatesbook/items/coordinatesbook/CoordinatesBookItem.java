@@ -1,9 +1,11 @@
 package net.hirukarogue.coordinatesbook.items.coordinatesbook;
 
 import net.hirukarogue.coordinatesbook.data.CoordinateList;
+import net.hirukarogue.coordinatesbook.data.TPBookPlayerBind;
 import net.hirukarogue.coordinatesbook.data.TPDataComponents;
 import net.hirukarogue.coordinatesbook.data.TPData;
 import net.hirukarogue.coordinatesbook.data.placeNaming.OpenNamingScreenPayload;
+import net.hirukarogue.coordinatesbook.network.TPBookPayloadHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.UUID;
 
 public class CoordinatesBookItem extends Item {
     public CoordinatesBookItem(Properties properties) {
@@ -32,6 +35,22 @@ public class CoordinatesBookItem extends Item {
 
             //se tiver permissão...
             if (tpNode != null && tpNode.getRequirement().test(player.createCommandSourceStack())) {
+                //pega o item na mão do jogador
+                ItemStack itemStack = player.getItemInHand(usedHand);
+
+                UUID owner = TPBookPayloadHandler.getBookOwner(itemStack);
+
+                if (owner == null) {
+                    if (!(player instanceof ServerPlayer)) {
+                        player.sendSystemMessage(Component.literal("§cERROR: Você não é um jogador de servidor"));
+                        return InteractionResultHolder.sidedSuccess(player.getItemInHand(usedHand), level.isClientSide());
+                    }
+                    PacketDistributor.sendToServer(new TPBookPlayerBind(player.getUUID()));
+                } else if (!owner.equals(player.getUUID())) {
+                    player.sendSystemMessage(Component.literal("Este livro já está conectado com a alma de outra pessoa para poder usar"));
+                    return InteractionResultHolder.sidedSuccess(player.getItemInHand(usedHand), level.isClientSide());
+                }
+
                 //verifica se o player está apertando shift
                 if (player.isCrouching()) {
                     //abre o pop up de registro do local
@@ -41,9 +60,6 @@ public class CoordinatesBookItem extends Item {
 
                     return InteractionResultHolder.sidedSuccess(player.getItemInHand(usedHand), level.isClientSide());
                 } else {
-                    //pega o item na mão do jogador
-                    ItemStack itemStack = player.getItemInHand(usedHand);
-
                     //pega a lista de itens salvos
                     List<TPData> locaisSalvos = itemStack.getOrDefault(
                             TPDataComponents.REGISTERED_PLACES.get(),
