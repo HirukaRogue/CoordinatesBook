@@ -1,5 +1,6 @@
 package net.hirukarogue.coordinatesbook.network;
 
+import net.hirukarogue.coordinatesbook.data.TPBookPlayerBind;
 import net.hirukarogue.coordinatesbook.data.TPDataComponents;
 import net.hirukarogue.coordinatesbook.data.TPData;
 import net.hirukarogue.coordinatesbook.data.placeNaming.ConfirmRegistrationPayload;
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class TPBookPayloadHandler {
     // esse aqui é o algoritmo para apagar um lugar onde o jogador clicou no X
@@ -87,6 +89,33 @@ public class TPBookPayloadHandler {
             }
         });
     }
+
+    // getter para recuperar o owner (dono) do livro
+    // retorna null se o livro não estiver ligado a nenhum jogador
+    public static UUID getBookOwner(ItemStack tpBook) {
+        TPBookPlayerBind binding = tpBook.get(TPDataComponents.BIND_CODEC.get());
+        return binding != null ? binding.player() : null;
+    }
+
+    // verifica se o livro tem um dono definido
+    public static boolean hasOwner(ItemStack tpBook) {
+        return tpBook.get(TPDataComponents.BIND_CODEC.get()) != null;
+    }
+
+    // handler para binding do livro ao jogador (server-side)
+    public static void handlePlayerBinding(final TPBookPlayerBind data, final IPayloadContext context) {
+        context.enqueueWork(() -> {
+            // aqui verifica se é server side
+            if (context.player() instanceof ServerPlayer player) {
+                // pega o livro na mão do jogador
+                ItemStack tpBook = player.getItemInHand(player.getUsedItemHand());
+
+                // salva o dono do livro
+                tpBook.set(TPDataComponents.BIND_CODEC.get(), data);
+
+                // manda uma mensagem dizendo que foi registrado
+                player.sendSystemMessage(Component.literal("Você sente sua alma sendo conectada com o livro!"));
+            }
+        });
+    }
 }
-
-

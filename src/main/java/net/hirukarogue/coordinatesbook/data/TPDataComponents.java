@@ -9,6 +9,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 //aqui fica o registro NBT dos lugares no livro
@@ -28,6 +29,18 @@ public class TPDataComponents {
     public static final Supplier<DataComponentType<List<TPData>>> REGISTERED_PLACES =
             COMPONENTS.register("registered_places", () -> DataComponentType.<List<TPData>>builder()
                     .persistent(Codec.list(TP_DATA_CODEC))
+                    .build()
+            );
+
+    //codec para binding do livro ao jogador (UUID armazenado como string)
+    private static final Codec<TPBookPlayerBind> PLAYER_BIND_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("owner").forGetter(b -> b.player().toString())
+    ).apply(instance, s -> new TPBookPlayerBind(UUID.fromString(s))));
+
+    //data component type para binding
+    public static final Supplier<DataComponentType<TPBookPlayerBind>> BIND_CODEC =
+            COMPONENTS.register("player_binding", () -> DataComponentType.<TPBookPlayerBind>builder()
+                    .persistent(PLAYER_BIND_CODEC)
                     .build()
             );
 

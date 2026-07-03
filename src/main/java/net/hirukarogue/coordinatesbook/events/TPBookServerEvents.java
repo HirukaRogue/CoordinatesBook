@@ -1,13 +1,12 @@
 package net.hirukarogue.coordinatesbook.events;
 
-import net.hirukarogue.coordinatesbook.data.CoordinateList;
+import net.hirukarogue.coordinatesbook.data.TPBookPlayerBind;
 import net.hirukarogue.coordinatesbook.data.placeNaming.ConfirmRegistrationPayload;
-import net.hirukarogue.coordinatesbook.data.placeNaming.OpenNamingScreenPayload;
 import net.hirukarogue.coordinatesbook.network.TPBookPayloadHandler;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-//aqui é onde ficam os eventos do livro
+//aqui é onde ficam os eventos do livro (server-side only)
 public class TPBookServerEvents {
     public static void registerNetworkStuff(final RegisterPayloadHandlersEvent event) {
         //payload dos registros
@@ -18,6 +17,13 @@ public class TPBookServerEvents {
                 ConfirmRegistrationPayload.TYPE,
                 ConfirmRegistrationPayload.CODEC,
                 TPBookPayloadHandler::handleConfirmRegistration
+        );
+
+        //registro do binding do livro ao jogador
+        registrar.playToServer(
+                TPBookPlayerBind.TYPE,
+                TPBookPlayerBind.STREAM_CODEC,
+                TPBookPayloadHandler::handlePlayerBinding
         );
     }
 }
